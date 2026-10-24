@@ -114,6 +114,24 @@ describe('useDisplayTimezone', () => {
     expect(result.current.timezone).toBe(deviceTimezone());
     expect(result.current.isPicked).toBe(false);
   });
+
+  it('keeps a pick for every screen in the tab but saves it nowhere, and drops an old stored pick', async () => {
+    window.localStorage.setItem('shirah.display-timezone', 'Asia/Tokyo');
+    const { useDisplayTimezone, setDisplayTimezone } = await import('../src/hooks/useDisplayTimezone');
+    const header = renderHook(() => useDisplayTimezone());
+    const list = renderHook(() => useDisplayTimezone());
+
+    // A pick stored by 0.45 is not honoured, and is cleared.
+    expect(header.result.current.isPicked).toBe(false);
+    expect(window.localStorage.getItem('shirah.display-timezone')).toBeNull();
+
+    act(() => setDisplayTimezone('America/Edmonton'));
+    expect(list.result.current.timezone).toBe('America/Edmonton');
+    expect(window.localStorage.length).toBe(0);
+
+    act(() => setDisplayTimezone('Not/AZone'));
+    expect(header.result.current.isPicked).toBe(false);
+  });
 });
 
 describe('useProfileZonePrompt', () => {

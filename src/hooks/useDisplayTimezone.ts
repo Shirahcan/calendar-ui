@@ -5,13 +5,26 @@ import { useSyncExternalStore } from 'react';
  *
  * Estate rule (2026-10-04): on the platform, the clock of the device the person is using right
  * now; emails and calendar files use the profile zone (server side). The viewer may pick another
- * zone with a "Show times in" control; that choice lives in this browser only and NEVER writes a
- * profile. (A selector that wrote the profile once also rewrote a consultant's scheduling zone,
- * moving their bookable hours because they changed how a screen reads.)
+ * zone with a "Show times in" control, to explore the times in another zone. That choice is NOT
+ * saved anywhere (owner, 2026-10-24): it lasts while the tab is open, across pages, and a reload
+ * goes back to the device. It never writes a profile. (A selector that wrote the profile once also
+ * rewrote a consultant's scheduling zone, moving their bookable hours because they changed how a
+ * screen reads.)
  */
 
-const STORAGE_KEY = 'shirah.display-timezone';
-const CHANGE_EVENT = 'shirah:display-timezone';
+/** Where 0.45 and earlier kept the pick. Only read to clear it, so an old pick does not linger. */
+const LEGACY_STORAGE_KEY = 'shirah.display-timezone';
+
+let picked: string | null = null;
+const listeners = new Set<() => void>();
+
+function clearLegacyPick(): void {
+  try {
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch {
+    // Storage blocked: there is nothing stored to clear either.
+  }
+}
 
 export function deviceTimezone(): string {
   try {
@@ -32,36 +45,23 @@ function isZone(tz: string): boolean {
 }
 
 function readPicked(): string | null {
-  try {
-    const tz = window.localStorage.getItem(STORAGE_KEY);
-
-    return tz && isZone(tz) ? tz : null;
-  } catch {
-    return null;
-  }
+  return picked;
 }
 
-/** Show times in `zone` on this browser. The device's own zone, or null, clears the choice. */
+/** Show times in `zone` until the tab reloads. The device's own zone, or null, clears the choice. */
 export function setDisplayTimezone(zone: string | null): void {
-  try {
-    if (!zone || zone === deviceTimezone()) {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } else {
-      window.localStorage.setItem(STORAGE_KEY, zone);
-    }
-  } catch {
-    // Storage blocked (private mode): the choice simply does not stick.
-  }
-  window.dispatchEvent(new Event(CHANGE_EVENT));
+  const next = !zone || zone === deviceTimezone() || !isZone(zone) ? null : zone;
+  if (next === picked) return;
+  picked = next;
+  listeners.forEach((notify) => notify());
 }
 
 function subscribe(onChange: () => void): () => void {
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener('storage', onChange);
+  clearLegacyPick();
+  listeners.add(onChange);
 
   return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
+    listeners.delete(onChange);
   };
 }
 
