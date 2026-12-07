@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { cx, useCalendarUi } from '../theme';
 import { RowMenu } from './RowMenu';
 import { errorText } from '../errorText';
+import { TestBusyEditor, type TestBusyBlock } from './TestBusyEditor';
 
 export type CalendarProvider = 'google' | 'microsoft';
 
@@ -16,6 +17,18 @@ export interface CalendarConnection {
   last_synced_at: string | null;
   last_error: string | null;
   reconnect_recommended?: boolean;
+  /** A test person's simulated calendar (calendar-service FakeProvider). */
+  is_test?: boolean;
+}
+
+/** A product's test tools for a TEST connection (Portify plan simulated-calendar-video-2026-12-07, phase 11). */
+export interface TestCalendarAdapter {
+  /** The zone a new busy time starts in (the person's own). */
+  zone: string;
+  busy: (id: number) => Promise<TestBusyBlock[]>;
+  saveBusy: (id: number, blocks: TestBusyBlock[]) => Promise<void>;
+  /** Withdraw the calendar's access (true) so the reconnect path runs. */
+  loseAccess?: (id: number) => Promise<void>;
 }
 
 /** The product's own backend, which calls calendar-service (the package never calls the service). */
@@ -27,6 +40,8 @@ export interface CalendarConnectionsAdapter {
    */
   connect: (provider: CalendarProvider) => Promise<void>;
   disconnect: (id: number) => Promise<void>;
+  /** Given only to test people: a test connection's row offers its busy times and a lost-access switch. */
+  test?: TestCalendarAdapter;
 }
 
 export interface CalendarConnectionsPanelProps {
@@ -88,6 +103,14 @@ export function CalendarConnectionsPanel({ adapter, providers = ['google', 'micr
     }
   });
 
+  // A test connection's busy-time editor: which row is open and what its calendar holds.
+  const [editing, setEditing] = useState<{ id: number; blocks: TestBusyBlock[] } | null>(null);
+  const test = adapter.test;
+  const openBusy = (c: CalendarConnection) => act(async () => {
+    if (!test) return;
+    setEditing({ id: c.id, blocks: await test.busy(c.id) });
+  });
+
   const btn = cx('cal-btn', classNames.button);
   const primary = cx('cal-btn cal-btn--primary', classNames.button, classNames.buttonPrimary);
 
@@ -111,8 +134,23 @@ export function CalendarConnectionsPanel({ adapter, providers = ['google', 'micr
                     : c.last_synced_at ? labels.connSynced(c.last_synced_at) : labels.connNotSyncedYet}
                 </span>
                 {c.last_error && c.status === 'needs_reauth' ? <span className="cal-conns__why">{c.last_error}</span> : null}
+                {c.is_test ? <span className="cal-testconsent__badge">Test calendar</span> : null}
                 <span className="cal-conns__actions">
-                  {c.status === 'needs_reauth' || c.reconnect_recommended ? (
+                  {c.is_test && test ? (
+                    <RowMenu
+                      label={labels.connActionsFor(labels.connProvider(c.provider))}
+                      disabled={busy}
+                      items={[
+                        { label: 'Set busy times', onSelect: () => void openBusy(c) },
+                        ...(c.status === 'needs_reauth'
+                          ? [{ label: labels.connReconnect, onSelect: () => void act(() => adapter.connect(c.provider)) }]
+                          : test.loseAccess
+                            ? [{ label: 'Lose access', onSelect: () => void act(async () => { await test.loseAccess!(c.id); await reload(); }) }]
+                            : []),
+                        { label: labels.connDisconnect, danger: true, onSelect: () => void disconnect(c) },
+                      ]}
+                    />
+                  ) : c.status === 'needs_reauth' || c.reconnect_recommended ? (
                     <RowMenu
                       label={labels.connActionsFor(labels.connProvider(c.provider))}
                       disabled={busy}
@@ -125,6 +163,18 @@ export function CalendarConnectionsPanel({ adapter, providers = ['google', 'micr
                     <button type="button" className={btn} disabled={busy} onClick={() => void disconnect(c)}>{labels.connDisconnect}</button>
                   )}
                 </span>
+                {test && editing?.id === c.id ? (
+                  <TestBusyEditor
+                    key={c.id}
+                    className="cal-conns__testbusy"
+                    blocks={editing.blocks}
+                    zone={test.zone}
+                    onSave={async (blocks) => {
+                      await test.saveBusy(c.id, blocks);
+                      await reload();
+                    }}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>
