@@ -34,7 +34,7 @@ export type { AvailabilityEditorProps, AvailabilitySection } from './components/
 export { formatZonedDate, formatZonedDateTime, formatZonedTime, formatZonedTimeRange, instantToWallTime, onDay, sameClock, wallTimeToInstant, zoneCity, zoneLabel, zoneLongName } from './zoned';
 export { ZONE_ABBREVIATIONS } from './zoneAbbreviations';
 export type { DateStyle, Instant } from './zoned';
-export { deviceTimezone, setDisplayTimezone, useDisplayTimezone } from './hooks/useDisplayTimezone';
+export { deviceTimezone, setDeviceZoneSource, setDisplayTimezone, useDisplayTimezone } from './hooks/useDisplayTimezone';
 export type { DisplayTimezone } from './hooks/useDisplayTimezone';
 export { useProfileZonePrompt } from './hooks/useProfileZonePrompt';
 export type { ProfileZonePrompt as ProfileZonePromptState, ProfileZonePromptOptions, ProfileZonePromptStatus } from './hooks/useProfileZonePrompt';

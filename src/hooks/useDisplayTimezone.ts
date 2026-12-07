@@ -26,7 +26,27 @@ function clearLegacyPick(): void {
   }
 }
 
+/**
+ * Where the product reads "the device's zone" (0.48.0). A product whose walks can set a TEST zone for one browser tab
+ * (Portify's `browserZone()`, plan simulated-calendar-video-2026-12-07) registers its reader once at boot, so every
+ * kit screen renders in the same zone as the product's own pages. Unset: the browser's own zone.
+ */
+let deviceSource: (() => string | null | undefined) | null = null;
+
+export function setDeviceZoneSource(source: (() => string | null | undefined) | null): void {
+  deviceSource = source;
+  listeners.forEach((notify) => notify());
+}
+
 export function deviceTimezone(): string {
+  if (deviceSource) {
+    try {
+      const zone = deviceSource();
+      if (zone && isZone(zone)) return zone;
+    } catch {
+      // The product's reader failed: the browser's own zone below.
+    }
+  }
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   } catch {
