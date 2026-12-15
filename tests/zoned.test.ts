@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatZonedDate, formatZonedDateTime, formatZonedTime, formatZonedTimeRange, onDay, zoneLabel } from '../src/zoned';
+import { formatZonedDate, formatZonedDateTime, formatZonedTime, formatZonedTimeRange, onDay, zoneLabel, zoneLongName } from '../src/zoned';
 
 describe('zoned formatting (the test process runs in Pacific/Kiritimati, UTC+14)', () => {
   // The reported booking: 19:25Z on Sep 28 is 8:25 PM on Sep 28 in Lagos.
@@ -36,6 +36,19 @@ describe('zoned formatting (the test process runs in Pacific/Kiritimati, UTC+14)
   it('keeps only the items on the viewer day', () => {
     const slots = [{ at: booked }, { at: '2026-09-29T19:25:00Z' }];
     expect(onDay(slots, '2026-09-29', 'Africa/Lagos', (s) => s.at)).toEqual([slots[1]]);
+  });
+
+  // BC (UTC-7) and Alberta (UTC-6) stopped changing clocks in 2026 and named their time.
+  it.runIf(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Vancouver', hour: 'numeric', hour12: false })
+    .format(new Date('2026-12-15T18:00:00Z')) === '11')('calls a province by the name its government gave its permanent time', () => {
+    expect(formatZonedTime('2026-12-15T18:00:00Z', 'America/Vancouver')).toBe('11:00 AM PCT');
+    expect(zoneLongName('2026-12-15T18:00:00Z', 'America/Vancouver')).toBe('Pacific Time');
+    expect(formatZonedTime('2026-12-15T18:00:00Z', 'America/Edmonton')).toBe('12:00 PM ABT');
+    expect(zoneLongName('2026-12-15T18:00:00Z', 'America/Edmonton')).toBe('Alberta Time');
+    // Before the change the old seasonal names stand.
+    expect(zoneLabel('2025-12-15T18:00:00Z', 'America/Vancouver')).toBe('PST');
+    // Summer 2026 was still called daylight time by the people living it.
+    expect(zoneLabel('2026-07-31T16:35:00Z', 'America/Edmonton')).toBe('MDT');
   });
 });
 

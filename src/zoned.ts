@@ -44,7 +44,30 @@ const onDaylightTime = (date: Date, zone: string): boolean => {
  * nobody has named. calendar-client's ZonedTime applies the same rule and table, so a screen and
  * an email say the same thing.
  */
+/**
+ * Zones whose government named its permanent time, where ICU's own abbreviation would mislead:
+ * British Columbia's "PCT" (Pacific Time, UTC-7) and Alberta's "ABT" (Alberta Time, UTC-6); zone data
+ * calls them MST / CST (read as Mountain and Central) and older browsers still PST / MST.
+ * [from (ms, 2026-11-01 02:00 local, the first fall-back that did not happen; summer 2026 stays PDT / MDT
+ * as people called it then), permanent offset in minutes, short, long]. Used only
+ * while the browser's zone data really puts the instant on that offset, so name and hour agree.
+ * ⚠ calendar-client's ZonedTime (emails, PHP) carries the SAME table; change both.
+ */
+const OFFICIAL: Record<string, [number, number, string, string]> = {
+  'America/Vancouver': [Date.UTC(2026, 10, 1, 9), -420, 'PCT', 'Pacific Time'],
+  'America/Edmonton': [Date.UTC(2026, 10, 1, 8), -360, 'ABT', 'Alberta Time'],
+};
+
+const official = (value: Instant, zone: string): [string, string] | null => {
+  const row = OFFICIAL[zone];
+  const date = asDate(value);
+  if (!row || date.getTime() < row[0] || offsetMinutes(date, zone) !== row[1]) return null;
+  return [row[2], row[3]];
+};
+
 export function zoneLabel(value: Instant, zone: string): string {
+  const named = official(value, zone);
+  if (named) return named[0];
   const short = tzPart(value, zone, 'short');
   if (!/^(GMT|UTC)[+-]/.test(short)) return short;
   const known = ZONE_ABBREVIATIONS[zone];
@@ -55,7 +78,7 @@ export function zoneLabel(value: Instant, zone: string): string {
 
 /** The zone's full name ("West Africa Standard Time"), for a sentence that names it ("Times shown in"). */
 export function zoneLongName(value: Instant, zone: string): string {
-  return tzPart(value, zone, 'long');
+  return official(value, zone)?.[1] ?? tzPart(value, zone, 'long');
 }
 
 /** "8:25 PM EDT", "8:25 PM WAT" */
