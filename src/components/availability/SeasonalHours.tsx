@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { AvailabilitySpec, DayName, SchedulingPolicy, WeeklyRule } from '../../types';
 import type { EditorAction } from '../../hooks/useAvailabilityEditor';
 import { cx, useCalendarUi } from '../../theme';
+import { clockText } from '../../time';
+import { TimeSelect } from '../TimeSelect';
 import { dateLabel } from './DateChanges';
 import { WEEK } from './WeekRibbon';
 import { ModalShell } from '../ModalShell';
@@ -114,7 +116,7 @@ export function SeasonalHours({ spec, policy, edit, disabled, windowLengths = fa
   usualLength?: number;
   dated?: boolean;
 }) {
-  const { labels, classNames } = useCalendarUi();
+  const { labels, classNames, hourCycle } = useCalendarUi();
   const btn = cx('cal-btn', classNames.button);
   const seed = policy.seed_weekly[0];
   const [days, setDays] = useState<DayName[]>([]);
@@ -172,7 +174,7 @@ export function SeasonalHours({ spec, policy, edit, disabled, windowLengths = fa
             const openEnded = dated && (g.from === null || g.until === null);
             const note = ended ? ` (${labels.availSeasonEnded})` : openEnded ? ` (${labels.availPeriodNoEnd})` : '';
             const what = (r: SeasonRow) =>
-              labels.availSeasonHours(r.rule.days.map((d) => labels.availDayNames[d]).join(', '), r.rule.start, r.rule.end, r.rule.length ?? null);
+              labels.availSeasonHours(r.rule.days.map((d) => labels.availDayNames[d]).join(', '), clockText(r.rule.start, hourCycle), clockText(r.rule.end, hourCycle), r.rule.length ?? null);
             const many = g.rows.length > 1;
 
             return (
@@ -256,11 +258,11 @@ export function SeasonalHours({ spec, policy, edit, disabled, windowLengths = fa
           <div className="cal-avail__form">
             <label className="cal-avail__field">
               {labels.availFrom}
-              <input className="cal-input" type="time" step={900} value={start} disabled={disabled} onChange={(e) => setStart(e.target.value)} />
+              <TimeSelect value={start} disabled={disabled} onChange={setStart} />
             </label>
             <label className="cal-avail__field">
               {labels.availTo}
-              <input className="cal-input" type="time" step={900} value={end} disabled={disabled} onChange={(e) => setEnd(e.target.value)} />
+              <TimeSelect value={end} disabled={disabled} onChange={setEnd} />
             </label>
             <label className="cal-avail__field">
               {labels.availSeasonStarts}

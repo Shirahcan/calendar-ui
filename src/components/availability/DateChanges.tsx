@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { AvailabilitySpec } from '../../types';
 import type { EditorAction } from '../../hooks/useAvailabilityEditor';
 import { cx, useCalendarUi } from '../../theme';
+import { clockSpan } from '../../time';
+import { TimeSelect } from '../TimeSelect';
 
 /** "Mon, Oct 12": a date row names a calendar date, never a moment, so it is read in UTC. */
 export function dateLabel(ymd: string): string {
@@ -12,7 +14,7 @@ export function dateLabel(ymd: string): string {
 
 /** One date's own hours (replacing the weekly pattern that day), or the date closed. */
 export function DateChanges({ spec, edit, disabled }: { spec: AvailabilitySpec; edit: (a: EditorAction) => void; disabled?: boolean }) {
-  const { labels, classNames } = useCalendarUi();
+  const { labels, classNames, hourCycle } = useCalendarUi();
   const [date, setDate] = useState('');
   const [start, setStart] = useState('09:00');
   const [end, setEnd] = useState('12:00');
@@ -46,11 +48,11 @@ export function DateChanges({ spec, edit, disabled }: { spec: AvailabilitySpec; 
           <>
             <label className="cal-avail__field">
               {labels.availFrom}
-              <input className="cal-input" type="time" step={900} value={start} disabled={disabled} onChange={(e) => setStart(e.target.value)} />
+              <TimeSelect value={start} disabled={disabled} onChange={setStart} />
             </label>
             <label className="cal-avail__field">
               {labels.availTo}
-              <input className="cal-input" type="time" step={900} value={end} disabled={disabled} onChange={(e) => setEnd(e.target.value)} />
+              <TimeSelect value={end} disabled={disabled} onChange={setEnd} />
             </label>
           </>
         ) : null}
@@ -66,7 +68,7 @@ export function DateChanges({ spec, edit, disabled }: { spec: AvailabilitySpec; 
           {rows.map((r) => (
             <li key={r.date} className="cal-avail__item">
               <span className="cal-avail__item-date">{dateLabel(r.date)}</span>
-              <span className="cal-avail__item-what">{r.windows.length ? r.windows.map(([s, e]) => `${s}-${e}`).join(', ') : labels.availClosedAllDay}</span>
+              <span className="cal-avail__item-what">{r.windows.length ? r.windows.map((w) => clockSpan(w, hourCycle)).join(', ') : labels.availClosedAllDay}</span>
               <button type="button" className={cx(btn, 'cal-btn--ghost')} disabled={disabled} onClick={() => edit({ type: 'removeOverride', date: r.date })}>
                 {labels.availRemove}
               </button>
@@ -75,7 +77,7 @@ export function DateChanges({ spec, edit, disabled }: { spec: AvailabilitySpec; 
           {extras.map((r) => (
             <li key={`x${r.date}`} className="cal-avail__item">
               <span className="cal-avail__item-date">{dateLabel(r.date)}</span>
-              <span className="cal-avail__item-what">{labels.availExtraHours(r.windows.map(([s, e]) => `${s}-${e}`).join(', '))}</span>
+              <span className="cal-avail__item-what">{labels.availExtraHours(r.windows.map((w) => clockSpan(w, hourCycle)).join(', '))}</span>
               <button type="button" className={cx(btn, 'cal-btn--ghost')} disabled={disabled} onClick={() => edit({ type: 'removeDate', date: r.date })}>
                 {labels.availRemove}
               </button>

@@ -20,6 +20,19 @@ export interface GridDay {
   isToday: boolean;
 }
 
+/** A time of day kept as 'HH:mm': "2:30 PM", or "14:30" on a 24-hour clock. */
+export function clockText(hhmm: string, hourCycle: 12 | 24 = 12): string {
+  const [hour = NaN, minute = '00'] = [Number(hhmm.slice(0, 2)), hhmm.slice(3, 5)];
+  if (!/^\d{2}:\d{2}/.test(hhmm)) return hhmm;
+
+  return hourCycle === 24 ? hhmm.slice(0, 5) : `${hour % 12 === 0 ? 12 : hour % 12}:${minute} ${hour % 24 < 12 ? 'AM' : 'PM'}`;
+}
+
+/** From one time of day to another: "9:00 AM to 5:00 PM", or "09:00-17:00". */
+export function clockSpan([start, end]: readonly [string, string, ...unknown[]], hourCycle: 12 | 24 = 12): string {
+  return hourCycle === 24 ? `${start}-${end}` : `${clockText(start)} to ${clockText(end)}`;
+}
+
 export function inZone(date: Date | string | number, zone: string): TZDate {
   return new TZDate(new Date(date).getTime(), zone);
 }

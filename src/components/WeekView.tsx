@@ -71,7 +71,7 @@ export function WeekView({ days, items, zone, startHour = 7, endHour = 20, onIte
               {itemsOn(items, d).filter((it) => !it.allDay).map((it) => {
                 const start = it.start < d.start ? 0 : minutesIntoDay(it.start, zone);
                 const end = it.end >= d.end ? 1440 : minutesIntoDay(it.end, zone);
-                const label = `${it.title}, ${formatIn(it.start, zone, 'EEEE d MMMM, HH:mm')} to ${formatIn(it.end, zone, 'HH:mm')} ${zoneLabel(it.start, zone)}`;
+                const label = `${it.title}, ${formatIn(it.start, zone, `EEEE d MMMM, ${timePattern}`)} to ${formatIn(it.end, zone, timePattern)} ${zoneLabel(it.start, zone)}`;
 
                 return (
                   <button

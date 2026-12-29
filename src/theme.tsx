@@ -564,6 +564,8 @@ export interface CalendarLabels {
   availAddChange: string;
   availNoChanges: string;
   availTimeOffIntro: string;
+  /** After "From" or "To", the name of the time beside the day, for a screen reader. */
+  availTimeOfDay: string;
   availFrom: string;
   availTo: string;
   availPartDay: string;
@@ -1115,6 +1117,7 @@ export const DEFAULT_LABELS: CalendarLabels = {
   availClosedAllDay: 'Closed all day',
   availAddChange: 'Add change',
   availNoChanges: 'No date changes. Your weekly hours apply every week.',
+  availTimeOfDay: 'time',
   availTimeOffIntro: 'Days or hours you are away. Nothing can be booked in them.',
   availFrom: 'From',
   availTo: 'To',

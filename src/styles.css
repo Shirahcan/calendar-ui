@@ -267,6 +267,7 @@
 .cal-avail__off { display: flex; align-items: center; min-height: 40px; font-size: 13px; color: var(--cal-ink-muted); }
 .cal-avail__window { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 /* The times give way before the remove button wraps under them: one window stays on one line. */
+.cal-time { box-sizing: border-box; min-width: 7.5rem; min-height: 40px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cal-avail__window .cal-input { box-sizing: border-box; height: 40px; width: 8.5rem; flex: 0 1 8.5rem; min-width: 7.5rem; padding-top: 0; padding-bottom: 0; }
 /* A window's own meeting length: just wide enough for "Usual length". */
 .cal-avail__window .cal-avail__length { width: 9rem; flex: 0 1 9rem; }

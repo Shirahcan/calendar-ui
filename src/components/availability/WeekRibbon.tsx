@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { AvailabilitySpec, DayName } from '../../types';
 import { dayWindows } from '../../hooks/useAvailabilityEditor';
 import { useCalendarUi } from '../../theme';
+import { clockSpan } from '../../time';
 
 export const WEEK: DayName[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
@@ -60,7 +61,7 @@ function datedWindows(spec: AvailabilitySpec, day: DayName, date: string): [stri
  * each date, each row named by weekday and day of the month.
  */
 export function WeekRibbon({ spec, dated = false }: { spec: AvailabilitySpec; dated?: boolean }) {
-  const { labels } = useCalendarUi();
+  const { labels, hourCycle } = useCalendarUi();
   const [days] = useState(nextSevenDays);
   const rows = dated ? days : WEEK.map((day) => ({ day, date: '', label: 0 }));
 
@@ -78,17 +79,13 @@ export function WeekRibbon({ spec, dated = false }: { spec: AvailabilitySpec; da
               ))}
             </span>
             <span className="cal-avail__ribbon-text">
-              {windows.length ? windows.map(([s, e]) => `${s}-${e}`).join(', ') : labels.availDayOff}
+              {windows.length ? windows.map((w) => clockSpan(w, hourCycle)).join(', ') : labels.availDayOff}
             </span>
           </div>
         );
       })}
       <div className="cal-avail__ribbon-scale" aria-hidden="true">
-        <span>00:00</span>
-        <span>06:00</span>
-        <span>12:00</span>
-        <span>18:00</span>
-        <span>24:00</span>
+        {(hourCycle === 12 ? ['12 AM', '6 AM', '12 PM', '6 PM', '12 AM'] : ['00:00', '06:00', '12:00', '18:00', '24:00']).map((at, i) => <span key={i}>{at}</span>)}
       </div>
     </figure>
   );

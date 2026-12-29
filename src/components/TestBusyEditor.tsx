@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { cx, useCalendarUi } from '../theme';
 import { errorText } from '../errorText';
+import { TimeSelect } from './TimeSelect';
 import { instantToWallTime, wallTimeToInstant } from '../zoned';
 
 /**
@@ -123,11 +124,11 @@ export function TestBusyEditor({ blocks, zone, onSave, className }: TestBusyEdit
             </label>
             <label className="cal-testbusy__field">
               <span>Starts</span>
-              <input type="time" className="cal-input" value={r.start} onChange={(e) => update(r.key, { start: e.target.value })} disabled={busy} />
+              <TimeSelect value={r.start} onChange={(start) => update(r.key, { start })} disabled={busy} />
             </label>
             <label className="cal-testbusy__field">
               <span>Ends</span>
-              <input type="time" className="cal-input" value={r.end} onChange={(e) => update(r.key, { end: e.target.value })} disabled={busy} />
+              <TimeSelect value={r.end} onChange={(end) => update(r.key, { end })} disabled={busy} />
             </label>
             <label className="cal-testbusy__field cal-testbusy__field--zone">
               <span>Time zone</span>

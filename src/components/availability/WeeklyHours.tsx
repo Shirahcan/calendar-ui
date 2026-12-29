@@ -1,6 +1,8 @@
 import type { AvailabilitySpec, DayName, SchedulingPolicy } from '../../types';
 import { dayGap, dayWindows, type DayWindow, type EditorAction } from '../../hooks/useAvailabilityEditor';
 import { cx, useCalendarUi } from '../../theme';
+import { clockText } from '../../time';
+import { TimeSelect } from '../TimeSelect';
 import { WEEK, minutesOf } from './WeekRibbon';
 
 /**
@@ -38,7 +40,7 @@ export function WeeklyHours({ spec, policy, edit, disabled, dayBuffers = true, w
   /** What "usual" means, in minutes, when the product says. */
   usualLength?: number;
 }) {
-  const { labels, classNames } = useCalendarUi();
+  const { labels, classNames, hourCycle } = useCalendarUi();
   const btn = cx('cal-btn', classNames.button);
   const scheduleBuffer = spec.buffer ?? policy.default_buffer_minutes;
   const lengths = windowLengths ? policy.duration_choices ?? [] : [];
@@ -69,31 +71,25 @@ export function WeeklyHours({ spec, policy, edit, disabled, dayBuffers = true, w
               {windows.length === 0 ? <span className="cal-avail__off">{labels.availDayOff}</span> : null}
               {windows.map(([s, e, length], i) => (
                 <div key={`${s}-${e}-${i}`} className="cal-avail__window">
-                  <input
-                    className="cal-input"
-                    type="time"
-                    step={900}
+                  <TimeSelect
                     value={s}
                     disabled={disabled}
                     aria-label={`${name} ${labels.availFrom}`}
-                    onChange={(ev) => set(windows.map((w, j) => (j === i ? [ev.target.value, w[1], w[2]] : w)))}
+                    onChange={(at) => set(windows.map((w, j) => (j === i ? [at, w[1], w[2]] : w)))}
                   />
                   <span className="cal-avail__dash" aria-hidden="true">-</span>
-                  <input
-                    className="cal-input"
-                    type="time"
-                    step={900}
+                  <TimeSelect
                     value={e}
                     disabled={disabled}
                     aria-label={`${name} ${labels.availTo}`}
-                    onChange={(ev) => set(windows.map((w, j) => (j === i ? [w[0], ev.target.value, w[2]] : w)))}
+                    onChange={(at) => set(windows.map((w, j) => (j === i ? [w[0], at, w[2]] : w)))}
                   />
                   {lengths.length > 0 ? (
                     <select
                       className="cal-input cal-avail__length"
                       value={length === undefined ? '' : String(length)}
                       disabled={disabled}
-                      aria-label={labels.availLengthFor(name, s, e)}
+                      aria-label={labels.availLengthFor(name, clockText(s, hourCycle), clockText(e, hourCycle))}
                       onChange={(ev) => set(windows.map((w, j) => (j !== i ? w : ev.target.value === '' ? [w[0], w[1]] : [w[0], w[1], Number(ev.target.value)])))}
                     >
                       <option value="">{usualLength ? `${labels.availLengthUsual} (${labels.availMinutes(usualLength)})` : labels.availLengthUsual}</option>
@@ -106,7 +102,7 @@ export function WeeklyHours({ spec, policy, edit, disabled, dayBuffers = true, w
                     type="button"
                     className="cal-avail__x"
                     disabled={disabled}
-                    aria-label={labels.availRemoveHours(name, s, e)}
+                    aria-label={labels.availRemoveHours(name, clockText(s, hourCycle), clockText(e, hourCycle))}
                     onClick={() => set(windows.filter((_, j) => j !== i))}
                   >
                     ×

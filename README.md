@@ -59,7 +59,7 @@ import '@shirahcan/calendar-ui/styles.css';
   theme={{ accent: '#6f6df3', surface: '#fff', radius: '1rem', font: 'Inter, sans-serif' }}
   darkTheme={{ surface: '#0b1220', ink: '#e2e8f0' }}
   colorScheme={isDark ? 'dark' : 'light'}            // or 'auto' (the OS decides)
-  hourCycle={12}                                       // '2:30 PM' instead of '14:30'
+  hourCycle={12}                                       // '2:30 PM' instead of '14:30', in lists and in the hours a person chooses
   labels={{ timesIn: (zone) => `Showing times in ${zone}`, confirm: 'Book interview' }}
   classNames={{ slot: 'rounded-lg px-3', buttonPrimary: 'shadow-md' }}
 >
